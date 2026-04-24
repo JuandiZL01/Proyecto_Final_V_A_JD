@@ -1,0 +1,23 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "Análisis Estratégico de Inventarios"
+  navbar:
+    background: primary
+    left:
+      - href: index.qmd
+        text: 1. Introducción
+      - href: data_cleaning.qmd
+        text: 2. Metodología
+      - href: visualizations.qmd
+        text: 3. Análisis Visual
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    code-fold: true
+    self-contained: true
+    lang: es

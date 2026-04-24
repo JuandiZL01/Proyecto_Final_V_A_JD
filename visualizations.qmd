@@ -1,0 +1,137 @@
+---
+title: "Resultados y Análisis Visual"
+format:
+  html:
+    code-fold: true
+    toc: true
+---
+
+En esta sección se responde a las 5 preguntas estratégicas de negocio utilizando la librería **Altair** para la creación de gráficos interactivos, siguiendo los principios de eficacia visual.
+
+```{python}
+#| echo: false
+#| message: false
+#| warning: false
+
+import pandas as pd
+import altair as alt
+
+# Habilitar persistencia de gráficos en HTML
+alt.renderers.enable('html')
+
+# 1. Carga de datos
+file_path = 'Kardex_x Fecha 010123-010126_Proyecto_Final.xlsx'
+df = pd.read_excel(file_path, skiprows=2)
+df = df.loc[:, ~df.columns.str.contains('^Unnamed')]
+
+# 2. Limpieza de Fechas (Método flexible)
+df['Fecha_Texto'] = df['FechaTran'].astype(str).str.lower().str.strip()
+df['FechaTran'] = pd.to_datetime(df['Fecha_Texto'], errors='coerce')
+
+# 3. Ingeniería de variables
+df['Mes_Anio'] = df['FechaTran'].dt.to_period('M').astype(str)
+df['Tipo_Mov'] = df['Q'].apply(lambda x: 'Devolución' if x > 0 else 'Salida')
+df['Hora_Pico'] = (df['HORA'] // 10000).fillna(0).astype(int)
+
+# 4. Filtro de nulos
+df = df.dropna(subset=['FechaTran', 'Artículo'])
+```
+## 1. Evolución de Movimientos de Inventario
+
+¿Cuál es la evolución temporal del volumen de transacciones y cómo se explica la brecha operativa entre despachos y devoluciones?
+
+```{python}
+#| echo: false
+df_time = df.groupby(['Mes_Anio', 'Tipo_Mov']).size().reset_index(name='Transacciones')
+
+line_chart = alt.Chart(df_time).mark_line(point=True).encode(
+    x=alt.X('Mes_Anio:T', title='Periodo (Mes/Año)'),
+    y=alt.Y('Transacciones:Q', title='Volumen de Transacciones'),
+    # Se han invertido los códigos hexadecimales en la escala
+    color=alt.Color('Tipo_Mov:N', scale=alt.Scale(range=['#D62728', '#2CA02C']), title='Tipo de Flujo'),
+    tooltip=['Mes_Anio:T', 'Tipo_Mov', 'Transacciones']
+).properties(width=750, height=300, title="Evolución de Movimientos de Inventario (2023-2026)").interactive()
+
+line_chart
+```
+## 2. Curva de Actividad Horaria
+
+¿Cómo se distribuye el flujo de trabajo a lo largo de la jornada laboral y cuáles son las horas críticas?
+
+```{python}
+#| echo: false
+df_hora = df.groupby('Hora_Pico').size().reset_index(name='Movimientos')
+
+area_hora = alt.Chart(df_hora).mark_area(color='#1F77B4', opacity=0.6, line=True).encode(
+    x=alt.X('Hora_Pico:O', title='Hora del Día (0-23)'),
+    y=alt.Y('Movimientos:Q', title='Cantidad de Movimientos'),
+    tooltip=[alt.Tooltip('Hora_Pico:O', title='Hora'), alt.Tooltip('Movimientos:Q', title='Total')]
+).properties(width=750, height=300, title="Curva de Actividad Horaria en Bodega").interactive()
+
+area_hora
+```
+## 3. Análisis de Slotting (Ubicaciones Críticas)
+
+¿Cuáles son las ubicaciones físicas específicas que concentran la mayor intensidad de uso?
+
+```{python}
+import altair as alt
+
+#| echo: false
+top_ubicaciones = df['Ubicación'].value_counts().head(20).reset_index()
+top_ubicaciones.columns = ['Ubicación', 'Frecuencia']
+
+bar_slotting = alt.Chart(top_ubicaciones).mark_bar().encode(
+    x=alt.X('Frecuencia:Q', title='Total de Movimientos (Frecuencia)'),
+    y=alt.Y('Ubicación:N', sort='-x', title='Código de Ubicación en Bodega'),
+    color=alt.Color('Frecuencia:Q', scale=alt.Scale(scheme='oranges'), title='Intensidad de Uso'),
+    tooltip=['Ubicación', 'Frecuencia']
+).properties(width=750, height=400, title="Análisis de Slotting: Identificación de Ubicaciones Críticas")
+
+bar_slotting
+```
+## 4. Flujo de Rotación por Categoría
+
+¿Cómo fluctúa la demanda temporal de las principales familias de repuestos a lo largo del año?
+
+```{python}
+#| echo: false
+top_10_fam = df['FAM'].value_counts().head(10).index.tolist()
+df_stream = df[df['FAM'].isin(top_10_fam)].groupby(['Mes_Anio', 'FAM']).size().reset_index(name='Transacciones')
+
+stream_fam = alt.Chart(df_stream).mark_area(interpolate='monotone', opacity=0.85).encode(
+    x=alt.X('Mes_Anio:T', title='Eje Temporal'),
+    y=alt.Y('Transacciones:Q', stack='center', axis=None, title=''),
+    color=alt.Color('FAM:N', scale=alt.Scale(scheme='tableau10'), title='Familia (Top 10)'),
+    tooltip=[
+        alt.Tooltip('Mes_Anio:T', title='Fecha', format='%Y-%m'),
+        alt.Tooltip('FAM:N', title='Familia'),
+        alt.Tooltip('Transacciones:Q', title='Volumen')
+    ]
+).properties(width=750, height=350, title="Streamgraph: Flujo de Rotación por Categoría").interactive()
+
+stream_fam
+```
+## 5. Balance de Recursos Humanos
+
+¿Cómo se distribuye el volumen mensual de transacciones entre los asesores de repuestos?
+
+```{python}
+#| echo: false
+columna_asesor = 'USER'
+
+df_asesor = df.groupby(['Mes_Anio', columna_asesor]).size().reset_index(name='Transacciones')
+
+bar_asesor = alt.Chart(df_asesor).mark_bar(size=18, opacity=0.9).encode(
+    x=alt.X('Mes_Anio:T', title='Mes y Año'),
+    y=alt.Y('Transacciones:Q', title='Volumen de Trabajo (Transacciones)'),
+    color=alt.Color(f'{columna_asesor}:N', scale=alt.Scale(scheme='set2'), title='Asesor de Repuestos'),
+    tooltip=[
+        alt.Tooltip('Mes_Anio:T', title='Mes', format='%Y-%m'),
+        alt.Tooltip(f'{columna_asesor}:N', title='Asesor'),
+        alt.Tooltip('Transacciones:Q', title='Movimientos')
+    ]
+).properties(width=750, height=350, title="Distribución de la Carga Operativa Mensual por Asesor").interactive(bind_y=False)
+
+bar_asesor
+```

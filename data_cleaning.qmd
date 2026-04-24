@@ -1,0 +1,81 @@
+---
+title: "Limpieza y Preparación de Datos"
+format: html
+---
+
+# Proceso de Preparación de Datos (Data Wrangling)
+
+El objetivo de este documento es transformar el reporte de Kardex bruto en un conjunto de datos estructurado y limpio, asegurando que cada variable sea compatible con la gramática de visualización de Altair y el modelo de diseño de Tamara Munzner.
+
+## 1. Carga del Dataset y Exploración Inicial
+
+Cargamos el archivo Excel omitiendo las filas de metadatos del sistema para obtener una cabecera limpia. Realizamos una inspección inicial para entender la estructura y tipos de datos originales.
+
+```{python}
+import pandas as pd
+
+# Carga del dataset omitiendo encabezados de sistema
+file_path = 'Kardex_x Fecha 010123-010126_Proyecto_Final.xlsx'
+df = pd.read_excel(file_path, skiprows=2)
+
+# Eliminación de columnas generadas por errores de formato en el Excel original
+df = df.loc[:, ~df.columns.str.contains('^Unnamed')]
+
+# Exploración inicial: Verificación de tipos de datos y dimensiones
+print(f"Dimensiones originales: {df.shape}")
+df.info()
+```
+## 2. Manejo de Valores Faltantes
+
+Para evitar sesgos en el análisis de series de tiempo y asegurar la integridad de las visualizaciones, eliminamos los registros que carecen de información en columnas críticas como la fecha de transacción o la descripción del artículo.
+
+```{python}
+# Justificación: Los registros sin fecha o artículo no aportan valor analítico 
+# y pueden causar errores en el renderizado de ejes temporales en Altair.
+df = df.dropna(subset=['FechaTran', 'Artículo'])
+
+print(f"Registros tras limpieza de nulos: {len(df)}")
+```
+## 3. Transformaciones y Creación de Variables
+
+Realizamos ingeniería de variables para extraer información oculta en el Kardex y adaptarla a las preguntas de negocio planteadas.
+
+Normalización Temporal: Convertimos las fechas a objetos datetime para habilitar el análisis de tendencias.
+
+Segmentación de Flujos (Devolución vs Salida): Clasificamos el volumen según su signo.
+
+Análisis Operativo: Extraemos la hora exacta para identificar picos de trabajo.
+
+```{python}
+# 1. Normalización de fechas con parseo flexible
+# Se utiliza errors='coerce' para manejar inconsistencias en el formato de los años
+df['Fecha_Texto'] = df['FechaTran'].astype(str).str.lower().str.strip()
+df['FechaTran'] = pd.to_datetime(df['Fecha_Texto'], errors='coerce')
+
+# 2. Creación de la variable Tipo_Mov
+# Positivos = Devolución de repuesto al inventario / Negativos = Salida por venta o despacho
+df['Tipo_Mov'] = df['Q'].apply(lambda x: 'Devolución' if x > 0 else 'Salida')
+
+# 3. Ingeniería de la variable Hora_Pico
+# Se procesa la columna HORA (HHMMSS) para obtener solo el valor de la hora (0-23)
+df['Hora_Pico'] = (df['HORA'] // 10000).fillna(0).astype(int)
+
+# 4. Derivación de periodo mensual para agrupaciones de alto nivel
+df['Mes_Anio'] = df['FechaTran'].dt.to_period('M').astype(str)
+```
+## 4. Filtrado y Selección de Datos
+Finalmente, seleccionamos únicamente los datos que tienen una fecha válida tras el proceso de normalización, asegurando que el dataset final sea compacto y funcional.
+
+```{python}
+# Filtrado final de seguridad tras la conversión de fechas
+df = df.dropna(subset=['FechaTran'])
+
+print(f"Dataset final listo para el análisis visual. Registros: {len(df)}")
+```
+## Justificación de Decisiones
+
+Skiprows: Se decidió omitir las primeras filas porque contienen información de la versión del reporte que no es procesable.
+
+Detección de Devoluciones: Se clasificaron las cantidades positivas como devoluciones debido a la naturaleza operativa de la bodega, donde el reingreso de materiales es un indicador de eficiencia en el despacho del taller.
+
+Filtro de Unnamed: Se eliminaron las columnas vacías para optimizar el uso de memoria y limpiar el espacio de trabajo de variables irrelevantes.

@@ -1,0 +1,121 @@
+[
+  {
+    "objectID": "visualizations.html",
+    "href": "visualizations.html",
+    "title": "Resultados y Análisis Visual",
+    "section": "",
+    "text": "En esta sección se responde a las 5 preguntas estratégicas de negocio utilizando la librería Altair para la creación de gráficos interactivos, siguiendo los principios de eficacia visual."
+  },
+  {
+    "objectID": "visualizations.html#evolución-de-movimientos-de-inventario",
+    "href": "visualizations.html#evolución-de-movimientos-de-inventario",
+    "title": "Resultados y Análisis Visual",
+    "section": "1. Evolución de Movimientos de Inventario",
+    "text": "1. Evolución de Movimientos de Inventario\n¿Cuál es la evolución temporal del volumen de transacciones y cómo se explica la brecha operativa entre despachos y devoluciones?"
+  },
+  {
+    "objectID": "visualizations.html#curva-de-actividad-horaria",
+    "href": "visualizations.html#curva-de-actividad-horaria",
+    "title": "Resultados y Análisis Visual",
+    "section": "2. Curva de Actividad Horaria",
+    "text": "2. Curva de Actividad Horaria\n¿Cómo se distribuye el flujo de trabajo a lo largo de la jornada laboral y cuáles son las horas críticas?"
+  },
+  {
+    "objectID": "visualizations.html#análisis-de-slotting-ubicaciones-críticas",
+    "href": "visualizations.html#análisis-de-slotting-ubicaciones-críticas",
+    "title": "Resultados y Análisis Visual",
+    "section": "3. Análisis de Slotting (Ubicaciones Críticas)",
+    "text": "3. Análisis de Slotting (Ubicaciones Críticas)\n¿Cuáles son las ubicaciones físicas específicas que concentran la mayor intensidad de uso?\n\n\nCódigo\nimport altair as alt\n\n#| echo: false\ntop_ubicaciones = df['Ubicación'].value_counts().head(20).reset_index()\ntop_ubicaciones.columns = ['Ubicación', 'Frecuencia']\n\nbar_slotting = alt.Chart(top_ubicaciones).mark_bar().encode(\n    x=alt.X('Frecuencia:Q', title='Total de Movimientos (Frecuencia)'),\n    y=alt.Y('Ubicación:N', sort='-x', title='Código de Ubicación en Bodega'),\n    color=alt.Color('Frecuencia:Q', scale=alt.Scale(scheme='oranges'), title='Intensidad de Uso'),\n    tooltip=['Ubicación', 'Frecuencia']\n).properties(width=750, height=400, title=\"Análisis de Slotting: Identificación de Ubicaciones Críticas\")\n\nbar_slotting"
+  },
+  {
+    "objectID": "visualizations.html#flujo-de-rotación-por-categoría",
+    "href": "visualizations.html#flujo-de-rotación-por-categoría",
+    "title": "Resultados y Análisis Visual",
+    "section": "4. Flujo de Rotación por Categoría",
+    "text": "4. Flujo de Rotación por Categoría\n¿Cómo fluctúa la demanda temporal de las principales familias de repuestos a lo largo del año?"
+  },
+  {
+    "objectID": "visualizations.html#balance-de-recursos-humanos",
+    "href": "visualizations.html#balance-de-recursos-humanos",
+    "title": "Resultados y Análisis Visual",
+    "section": "5. Balance de Recursos Humanos",
+    "text": "5. Balance de Recursos Humanos\n¿Cómo se distribuye el volumen mensual de transacciones entre los asesores de repuestos?"
+  },
+  {
+    "objectID": "data_cleaning.html",
+    "href": "data_cleaning.html",
+    "title": "Limpieza y Preparación de Datos",
+    "section": "",
+    "text": "El objetivo de este documento es transformar el reporte de Kardex bruto en un conjunto de datos estructurado y limpio, asegurando que cada variable sea compatible con la gramática de visualización de Altair y el modelo de diseño de Tamara Munzner.\n\n\nCargamos el archivo Excel omitiendo las filas de metadatos del sistema para obtener una cabecera limpia. Realizamos una inspección inicial para entender la estructura y tipos de datos originales.\n\n\nCódigo\nimport pandas as pd\n\n# Carga del dataset omitiendo encabezados de sistema\nfile_path = 'Kardex_x Fecha 010123-010126_Proyecto_Final.xlsx'\ndf = pd.read_excel(file_path, skiprows=2)\n\n# Eliminación de columnas generadas por errores de formato en el Excel original\ndf = df.loc[:, ~df.columns.str.contains('^Unnamed')]\n\n# Exploración inicial: Verificación de tipos de datos y dimensiones\nprint(f\"Dimensiones originales: {df.shape}\")\ndf.info()\n\n\nDimensiones originales: (68843, 17)\n&lt;class 'pandas.core.frame.DataFrame'&gt;\nRangeIndex: 68843 entries, 0 to 68842\nData columns (total 17 columns):\n #   Column       Non-Null Count  Dtype  \n---  ------       --------------  -----  \n 0   FechaTran    68843 non-null  object \n 1   Bodega       68843 non-null  object \n 2   FAM          68843 non-null  object \n 3   Artículo     68843 non-null  object \n 4   Descripción  68843 non-null  object \n 5   Tipo Orden   68843 non-null  object \n 6   # Orden      68843 non-null  int64  \n 7   Q            68843 non-null  float64\n 8   Ubicación    58932 non-null  object \n 9   Costo        68843 non-null  float64\n 10  Costo Total  68843 non-null  float64\n 11  Tipo Doc     68843 non-null  object \n 12  # Docum      68843 non-null  int64  \n 13  UKID         68843 non-null  int64  \n 14  USER         68843 non-null  object \n 15  HORA         68843 non-null  int64  \n 16  Creación     68843 non-null  object \ndtypes: float64(3), int64(4), object(10)\nmemory usage: 8.9+ MB\n\n\n\n\n\nPara evitar sesgos en el análisis de series de tiempo y asegurar la integridad de las visualizaciones, eliminamos los registros que carecen de información en columnas críticas como la fecha de transacción o la descripción del artículo.\n\n\nCódigo\n# Justificación: Los registros sin fecha o artículo no aportan valor analítico \n# y pueden causar errores en el renderizado de ejes temporales en Altair.\ndf = df.dropna(subset=['FechaTran', 'Artículo'])\n\nprint(f\"Registros tras limpieza de nulos: {len(df)}\")\n\n\nRegistros tras limpieza de nulos: 68843\n\n\n\n\n\nRealizamos ingeniería de variables para extraer información oculta en el Kardex y adaptarla a las preguntas de negocio planteadas.\nNormalización Temporal: Convertimos las fechas a objetos datetime para habilitar el análisis de tendencias.\nSegmentación de Flujos (Devolución vs Salida): Clasificamos el volumen según su signo.\nAnálisis Operativo: Extraemos la hora exacta para identificar picos de trabajo.\n\n\nCódigo\n# 1. Normalización de fechas con parseo flexible\n# Se utiliza errors='coerce' para manejar inconsistencias en el formato de los años\ndf['Fecha_Texto'] = df['FechaTran'].astype(str).str.lower().str.strip()\ndf['FechaTran'] = pd.to_datetime(df['Fecha_Texto'], errors='coerce')\n\n# 2. Creación de la variable Tipo_Mov\n# Positivos = Devolución de repuesto al inventario / Negativos = Salida por venta o despacho\ndf['Tipo_Mov'] = df['Q'].apply(lambda x: 'Devolución' if x &gt; 0 else 'Salida')\n\n# 3. Ingeniería de la variable Hora_Pico\n# Se procesa la columna HORA (HHMMSS) para obtener solo el valor de la hora (0-23)\ndf['Hora_Pico'] = (df['HORA'] // 10000).fillna(0).astype(int)\n\n# 4. Derivación de periodo mensual para agrupaciones de alto nivel\ndf['Mes_Anio'] = df['FechaTran'].dt.to_period('M').astype(str)\n\n\nC:\\Users\\jdzum\\AppData\\Local\\Temp\\ipykernel_25192\\3802237772.py:4: UserWarning:\n\nCould not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.\n\n\n\n\n\n\nFinalmente, seleccionamos únicamente los datos que tienen una fecha válida tras el proceso de normalización, asegurando que el dataset final sea compacto y funcional.\n\n\nCódigo\n# Filtrado final de seguridad tras la conversión de fechas\ndf = df.dropna(subset=['FechaTran'])\n\nprint(f\"Dataset final listo para el análisis visual. Registros: {len(df)}\")\n\n\nDataset final listo para el análisis visual. Registros: 68843\n\n\n\n\n\nSkiprows: Se decidió omitir las primeras filas porque contienen información de la versión del reporte que no es procesable.\nDetección de Devoluciones: Se clasificaron las cantidades positivas como devoluciones debido a la naturaleza operativa de la bodega, donde el reingreso de materiales es un indicador de eficiencia en el despacho del taller.\nFiltro de Unnamed: Se eliminaron las columnas vacías para optimizar el uso de memoria y limpiar el espacio de trabajo de variables irrelevantes."
+  },
+  {
+    "objectID": "data_cleaning.html#carga-del-dataset-y-exploración-inicial",
+    "href": "data_cleaning.html#carga-del-dataset-y-exploración-inicial",
+    "title": "Limpieza y Preparación de Datos",
+    "section": "",
+    "text": "Cargamos el archivo Excel omitiendo las filas de metadatos del sistema para obtener una cabecera limpia. Realizamos una inspección inicial para entender la estructura y tipos de datos originales.\n\n\nCódigo\nimport pandas as pd\n\n# Carga del dataset omitiendo encabezados de sistema\nfile_path = 'Kardex_x Fecha 010123-010126_Proyecto_Final.xlsx'\ndf = pd.read_excel(file_path, skiprows=2)\n\n# Eliminación de columnas generadas por errores de formato en el Excel original\ndf = df.loc[:, ~df.columns.str.contains('^Unnamed')]\n\n# Exploración inicial: Verificación de tipos de datos y dimensiones\nprint(f\"Dimensiones originales: {df.shape}\")\ndf.info()\n\n\nDimensiones originales: (68843, 17)\n&lt;class 'pandas.core.frame.DataFrame'&gt;\nRangeIndex: 68843 entries, 0 to 68842\nData columns (total 17 columns):\n #   Column       Non-Null Count  Dtype  \n---  ------       --------------  -----  \n 0   FechaTran    68843 non-null  object \n 1   Bodega       68843 non-null  object \n 2   FAM          68843 non-null  object \n 3   Artículo     68843 non-null  object \n 4   Descripción  68843 non-null  object \n 5   Tipo Orden   68843 non-null  object \n 6   # Orden      68843 non-null  int64  \n 7   Q            68843 non-null  float64\n 8   Ubicación    58932 non-null  object \n 9   Costo        68843 non-null  float64\n 10  Costo Total  68843 non-null  float64\n 11  Tipo Doc     68843 non-null  object \n 12  # Docum      68843 non-null  int64  \n 13  UKID         68843 non-null  int64  \n 14  USER         68843 non-null  object \n 15  HORA         68843 non-null  int64  \n 16  Creación     68843 non-null  object \ndtypes: float64(3), int64(4), object(10)\nmemory usage: 8.9+ MB"
+  },
+  {
+    "objectID": "data_cleaning.html#manejo-de-valores-faltantes",
+    "href": "data_cleaning.html#manejo-de-valores-faltantes",
+    "title": "Limpieza y Preparación de Datos",
+    "section": "",
+    "text": "Para evitar sesgos en el análisis de series de tiempo y asegurar la integridad de las visualizaciones, eliminamos los registros que carecen de información en columnas críticas como la fecha de transacción o la descripción del artículo.\n\n\nCódigo\n# Justificación: Los registros sin fecha o artículo no aportan valor analítico \n# y pueden causar errores en el renderizado de ejes temporales en Altair.\ndf = df.dropna(subset=['FechaTran', 'Artículo'])\n\nprint(f\"Registros tras limpieza de nulos: {len(df)}\")\n\n\nRegistros tras limpieza de nulos: 68843"
+  },
+  {
+    "objectID": "data_cleaning.html#transformaciones-y-creación-de-variables",
+    "href": "data_cleaning.html#transformaciones-y-creación-de-variables",
+    "title": "Limpieza y Preparación de Datos",
+    "section": "",
+    "text": "Realizamos ingeniería de variables para extraer información oculta en el Kardex y adaptarla a las preguntas de negocio planteadas.\nNormalización Temporal: Convertimos las fechas a objetos datetime para habilitar el análisis de tendencias.\nSegmentación de Flujos (Devolución vs Salida): Clasificamos el volumen según su signo.\nAnálisis Operativo: Extraemos la hora exacta para identificar picos de trabajo.\n\n\nCódigo\n# 1. Normalización de fechas con parseo flexible\n# Se utiliza errors='coerce' para manejar inconsistencias en el formato de los años\ndf['Fecha_Texto'] = df['FechaTran'].astype(str).str.lower().str.strip()\ndf['FechaTran'] = pd.to_datetime(df['Fecha_Texto'], errors='coerce')\n\n# 2. Creación de la variable Tipo_Mov\n# Positivos = Devolución de repuesto al inventario / Negativos = Salida por venta o despacho\ndf['Tipo_Mov'] = df['Q'].apply(lambda x: 'Devolución' if x &gt; 0 else 'Salida')\n\n# 3. Ingeniería de la variable Hora_Pico\n# Se procesa la columna HORA (HHMMSS) para obtener solo el valor de la hora (0-23)\ndf['Hora_Pico'] = (df['HORA'] // 10000).fillna(0).astype(int)\n\n# 4. Derivación de periodo mensual para agrupaciones de alto nivel\ndf['Mes_Anio'] = df['FechaTran'].dt.to_period('M').astype(str)\n\n\nC:\\Users\\jdzum\\AppData\\Local\\Temp\\ipykernel_25192\\3802237772.py:4: UserWarning:\n\nCould not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format."
+  },
+  {
+    "objectID": "data_cleaning.html#filtrado-y-selección-de-datos",
+    "href": "data_cleaning.html#filtrado-y-selección-de-datos",
+    "title": "Limpieza y Preparación de Datos",
+    "section": "",
+    "text": "Finalmente, seleccionamos únicamente los datos que tienen una fecha válida tras el proceso de normalización, asegurando que el dataset final sea compacto y funcional.\n\n\nCódigo\n# Filtrado final de seguridad tras la conversión de fechas\ndf = df.dropna(subset=['FechaTran'])\n\nprint(f\"Dataset final listo para el análisis visual. Registros: {len(df)}\")\n\n\nDataset final listo para el análisis visual. Registros: 68843"
+  },
+  {
+    "objectID": "data_cleaning.html#justificación-de-decisiones",
+    "href": "data_cleaning.html#justificación-de-decisiones",
+    "title": "Limpieza y Preparación de Datos",
+    "section": "",
+    "text": "Skiprows: Se decidió omitir las primeras filas porque contienen información de la versión del reporte que no es procesable.\nDetección de Devoluciones: Se clasificaron las cantidades positivas como devoluciones debido a la naturaleza operativa de la bodega, donde el reingreso de materiales es un indicador de eficiencia en el despacho del taller.\nFiltro de Unnamed: Se eliminaron las columnas vacías para optimizar el uso de memoria y limpiar el espacio de trabajo de variables irrelevantes."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Introducción y Contexto",
+    "section": "",
+    "text": "En la industria automotriz y de maquinaria pesada, la gestión eficiente del inventario de repuestos es el pilar de la rentabilidad y la satisfacción del cliente. Una bodega que opera a ciegas se enfrenta constantemente a quiebres de stock, capital inmovilizado y tiempos de espera prolongados en el mostrador.\nEl presente proyecto se centra en el análisis transaccional de la bodega de repuestos de Mavesa, utilizando el Kardex histórico para auditar el flujo de materiales y el comportamiento de la demanda.\n\n\n\nComo profesionales en el área de operaciones, sabemos que la intuición no es suficiente para gestionar miles de SKUs (códigos de repuestos). La motivación principal de este análisis es transformar datos transaccionales crudos en inteligencia operativa.\nA través de la ciencia de datos y visualizaciones avanzadas, buscamos identificar cuellos de botella en la atención, proponer mejoras en la distribución física de la bodega (Slotting) y entender el ciclo de vida de las familias de repuestos de mayor rotación (como la línea Hino y otras categorías clave) para optimizar la cadena de suministro.\n\n\n\nEl Análisis Exploratorio de Datos (EDA) ha sido diseñado para responder a cinco interrogantes estratégicas:\n\nTendencia Histórica: ¿Cuál es la evolución temporal del volumen de transacciones y cómo se explica la brecha operativa entre despachos y devoluciones?\nCarga Operativa Horaria: ¿Cómo se distribuye el flujo de trabajo a lo largo de la jornada laboral y cuáles son las horas críticas que exigen mayor personal?\nAnálisis de Slotting: ¿Cuáles son las ubicaciones físicas específicas que concentran la mayor intensidad de uso y generan posibles cuellos de botella?\nPronóstico de Mezcla: ¿Cómo fluctúa la demanda temporal de las principales familias de repuestos a lo largo del año?\nBalance de Recursos Humanos: ¿Cómo se distribuye el volumen mensual de transacciones entre los asesores de repuestos y qué desbalances existen en el equipo?\n\n\n\n\nEl análisis se fundamenta en un dataset extraído directamente del sistema ERP de la compañía, que contiene los registros del Kardex desde enero de 2023 hasta inicios de 2026.\nLas variables clave utilizadas para este estudio incluyen:\n\nFechaTran y HORA: Marca temporal exacta de cada movimiento para análisis de series de tiempo y estacionalidad.\nArtículo y FAM: Código específico del repuesto y la familia/categoría a la que pertenece.\nQ (Cantidad): Volumen transaccionado, donde los valores positivos representan ingresos (compras/recepciones) y los negativos representan salidas (ventas/despachos).\nUBICACIÓN: Código de estantería/pasillo físico dentro de la bodega.\nUsuario: Identificador del asesor o responsable que procesó el movimiento en el sistema."
+  },
+  {
+    "objectID": "index.html#contexto-del-negocio",
+    "href": "index.html#contexto-del-negocio",
+    "title": "Introducción y Contexto",
+    "section": "",
+    "text": "En la industria automotriz y de maquinaria pesada, la gestión eficiente del inventario de repuestos es el pilar de la rentabilidad y la satisfacción del cliente. Una bodega que opera a ciegas se enfrenta constantemente a quiebres de stock, capital inmovilizado y tiempos de espera prolongados en el mostrador.\nEl presente proyecto se centra en el análisis transaccional de la bodega de repuestos de Mavesa, utilizando el Kardex histórico para auditar el flujo de materiales y el comportamiento de la demanda."
+  },
+  {
+    "objectID": "index.html#motivación",
+    "href": "index.html#motivación",
+    "title": "Introducción y Contexto",
+    "section": "",
+    "text": "Como profesionales en el área de operaciones, sabemos que la intuición no es suficiente para gestionar miles de SKUs (códigos de repuestos). La motivación principal de este análisis es transformar datos transaccionales crudos en inteligencia operativa.\nA través de la ciencia de datos y visualizaciones avanzadas, buscamos identificar cuellos de botella en la atención, proponer mejoras en la distribución física de la bodega (Slotting) y entender el ciclo de vida de las familias de repuestos de mayor rotación (como la línea Hino y otras categorías clave) para optimizar la cadena de suministro."
+  },
+  {
+    "objectID": "index.html#preguntas-analíticas",
+    "href": "index.html#preguntas-analíticas",
+    "title": "Introducción y Contexto",
+    "section": "",
+    "text": "El Análisis Exploratorio de Datos (EDA) ha sido diseñado para responder a cinco interrogantes estratégicas:\n\nTendencia Histórica: ¿Cuál es la evolución temporal del volumen de transacciones y cómo se explica la brecha operativa entre despachos y devoluciones?\nCarga Operativa Horaria: ¿Cómo se distribuye el flujo de trabajo a lo largo de la jornada laboral y cuáles son las horas críticas que exigen mayor personal?\nAnálisis de Slotting: ¿Cuáles son las ubicaciones físicas específicas que concentran la mayor intensidad de uso y generan posibles cuellos de botella?\nPronóstico de Mezcla: ¿Cómo fluctúa la demanda temporal de las principales familias de repuestos a lo largo del año?\nBalance de Recursos Humanos: ¿Cómo se distribuye el volumen mensual de transacciones entre los asesores de repuestos y qué desbalances existen en el equipo?"
+  },
+  {
+    "objectID": "index.html#descripción-del-conjunto-de-datos-dataset",
+    "href": "index.html#descripción-del-conjunto-de-datos-dataset",
+    "title": "Introducción y Contexto",
+    "section": "",
+    "text": "El análisis se fundamenta en un dataset extraído directamente del sistema ERP de la compañía, que contiene los registros del Kardex desde enero de 2023 hasta inicios de 2026.\nLas variables clave utilizadas para este estudio incluyen:\n\nFechaTran y HORA: Marca temporal exacta de cada movimiento para análisis de series de tiempo y estacionalidad.\nArtículo y FAM: Código específico del repuesto y la familia/categoría a la que pertenece.\nQ (Cantidad): Volumen transaccionado, donde los valores positivos representan ingresos (compras/recepciones) y los negativos representan salidas (ventas/despachos).\nUBICACIÓN: Código de estantería/pasillo físico dentro de la bodega.\nUsuario: Identificador del asesor o responsable que procesó el movimiento en el sistema."
+  }
+]

@@ -1,0 +1,43 @@
+---
+title: "Introducción y Contexto"
+---
+
+# Análisis de Operaciones de Inventario: Caso Mavesa
+
+## 1. Contexto del Negocio
+En la industria automotriz y de maquinaria pesada, la gestión eficiente del inventario de repuestos es el pilar de la rentabilidad y la satisfacción del cliente. Una bodega que opera a ciegas se enfrenta constantemente a quiebres de stock, capital inmovilizado y tiempos de espera prolongados en el mostrador. 
+
+El presente proyecto se centra en el análisis transaccional de la bodega de repuestos de **Mavesa**, utilizando el Kardex histórico para auditar el flujo de materiales y el comportamiento de la demanda.
+
+## 2. Motivación
+Como profesionales en el área de operaciones, sabemos que la intuición no es suficiente para gestionar miles de SKUs (códigos de repuestos). La motivación principal de este análisis es **transformar datos transaccionales crudos en inteligencia operativa**. 
+
+A través de la ciencia de datos y visualizaciones avanzadas, buscamos identificar cuellos de botella en la atención, proponer mejoras en la distribución física de la bodega (*Slotting*) y entender el ciclo de vida de las familias de repuestos de mayor rotación (como la línea Hino y otras categorías clave) para optimizar la cadena de suministro.
+
+## 3. Preguntas Analíticas
+El Análisis Exploratorio de Datos (EDA) ha sido diseñado para responder a cinco interrogantes estratégicas:
+
+1. **Tendencia Histórica:** ¿Cuál es la evolución temporal del volumen de transacciones y cómo se explica la brecha operativa entre despachos y devoluciones?
+
+2. **Carga Operativa Horaria:** ¿Cómo se distribuye el flujo de trabajo a lo largo de la jornada laboral y cuáles son las horas críticas que exigen mayor personal?
+
+3. **Análisis de Slotting:** ¿Cuáles son las ubicaciones físicas específicas que concentran la mayor intensidad de uso y generan posibles cuellos de botella?
+
+4. **Pronóstico de Mezcla:** ¿Cómo fluctúa la demanda temporal de las principales familias de repuestos a lo largo del año?
+
+5. **Balance de Recursos Humanos:** ¿Cómo se distribuye el volumen mensual de transacciones entre los asesores de repuestos y qué desbalances existen en el equipo?
+
+## 4. Descripción del Conjunto de Datos (Dataset)
+El análisis se fundamenta en un dataset extraído directamente del sistema ERP de la compañía, que contiene los registros del **Kardex desde enero de 2023 hasta inicios de 2026**. 
+
+Las variables clave utilizadas para este estudio incluyen:
+
+* **FechaTran y HORA:** Marca temporal exacta de cada movimiento para análisis de series de tiempo y estacionalidad.
+
+* **Artículo y FAM:** Código específico del repuesto y la familia/categoría a la que pertenece.
+
+* **Q (Cantidad):** Volumen transaccionado, donde los valores positivos representan ingresos (compras/recepciones) y los negativos representan salidas (ventas/despachos).
+
+* **UBICACIÓN:** Código de estantería/pasillo físico dentro de la bodega.
+
+* **Usuario:** Identificador del asesor o responsable que procesó el movimiento en el sistema.
